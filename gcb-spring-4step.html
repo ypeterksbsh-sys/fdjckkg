@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>发电机出口断路器 · 碟簧储能机构 四步动画</title>
+<style>
+  :root{
+    --hi:#d6453d; --lo:#2f6fbf; --mv:#f2c230; --vv:#3fa34d;
+    --ink:#2b333b; --muted:#66727d; --edge:#e3e8ee;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:#f4f6f9;color:var(--ink);
+    font:14px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 20px 46px}
+  header h1{font-size:21px;margin:0 0 5px;letter-spacing:.01em}
+  header p{margin:0;font-size:13px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:18px;margin-top:18px;align-items:start}
+  @media (max-width:1020px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--edge);border-radius:14px;box-shadow:0 2px 12px rgba(30,50,70,.05)}
+  .fig-card{padding:12px 14px 10px}
+  .steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .step{
+    display:inline-flex;align-items:center;gap:7px;border:1px solid #dbe2e9;background:#fff;
+    border-radius:999px;padding:7px 13px;font-size:13px;color:#3a4550;cursor:pointer;
+    transition:background .18s,border-color .18s,color .18s;font-family:inherit;
+  }
+  .step .n{
+    display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+    background:#eef2f6;font-size:11px;color:#5a6673;transition:.18s;
+  }
+  .step:hover{border-color:#b9c6d4}
+  .step.active{background:#eaf2fd;border-color:#7ea9dd;color:#1c4f8c}
+  .step.active .n{background:#2f6fbf;color:#fff}
+  .fig svg{display:block;width:100%;height:auto}
+  svg text{font-family:inherit}
+  .metal{fill:#e4eaf0;stroke:#46525e;stroke-width:2}
+  .chamber{fill-opacity:.55;transition:fill .6s ease}
+  .rod,.piston{fill:var(--mv);stroke:#a07d16;stroke-width:1.5}
+  #springG path{fill:none;stroke:#4a5560;stroke-width:3;stroke-linecap:round}
+  #rodG,#springG,#storeP,#levelOil{transition:transform .8s cubic-bezier(.4,0,.2,1)}
+  #springG{transform-box:view-box;transform-origin:200px 556px}
+  .leverG{transform-box:view-box;transition:transform .5s ease}
+  .lever{stroke:var(--vv);stroke-width:5;stroke-linecap:round}
+  .knob{fill:var(--vv)}
+  .leverG.closed .lever{stroke:#b6c0c9}
+  .leverG.closed .knob{fill:#b6c0c9}
+  .lamp{fill:#c7d0d8;transition:fill .4s}
+  .lamp.on{fill:#ffcf4d}
+  .lampGlow{fill:#ffcf4d;opacity:0;transition:opacity .4s}
+  .lampGlow.on{opacity:.45}
+  .lbl{font-size:11.5px;fill:#3c4650}
+  .lead{stroke:#8b97a3;stroke-width:1;stroke-dasharray:3 3;fill:none}
+  .tag{font-size:10.5px;fill:#7c8794}
+  .ctag{font-size:10.5px;fill:#24303a;opacity:.85}
+  .pg .base{fill:none;stroke:#c2cad2;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s ease}
+  .pg.hi .base{stroke:var(--hi)}
+  .pg.lo .base{stroke:var(--lo)}
+  .pg .flow{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:2 18;opacity:0}
+  .pg.hi .flow,.pg.lo .flow{opacity:.5;animation:flow 1.2s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-40}}
+  .transport{display:flex;gap:8px;flex-wrap:wrap;padding:8px 2px 0}
+  button.t{
+    border:1px solid #dbe2e9;background:#fff;border-radius:9px;padding:7px 14px;font-size:13px;
+    color:#3a4550;cursor:pointer;transition:.18s;font-family:inherit;
+  }
+  button.t:hover{border-color:#b9c6d4}
+  button.t.primary{background:#2f6fbf;border-color:#2f6fbf;color:#fff}
+  button.t.primary:hover{background:#2863ab}
+  button.t.on{background:#fdecea;border-color:#e6a09a;color:#a6322b}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;padding:10px 2px 2px;font-size:12px;color:#5c6874}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .panel{padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px}
+  .kicker{font-size:11.5px;letter-spacing:.08em;color:#8a95a1}
+  .panel h2{margin:0;font-size:18px}
+  .desc{margin:0;font-size:13.5px;color:#39434e;line-height:1.7;min-height:118px}
+  .energy-row{display:flex;justify-content:space-between;font-size:12.5px;color:#5b6672;margin-bottom:5px}
+  .energy{display:flex;gap:5px}
+  .cell{width:36px;height:11px;border-radius:3px;background:#e6ebf0;display:block;transition:.3s}
+  .cell.on{background:linear-gradient(90deg,#f0a93a,#e07f2a)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 9px;border-radius:999px;
+    background:#eef2f6;color:#4a5661;border:1px solid #e0e6ec;
+  }
+  .chip.hi{background:#fdecea;color:#a6322b;border-color:#f6cfcb}
+  .chip.lo{background:#eaf1fb;color:#245a9e;border-color:#cfdff5}
+  .chip.off{background:#f1f3f5;color:#7b8794;border-color:#e2e7ec}
+  .note{font-size:12px;color:var(--muted);background:#f7f9fb;border-left:3px solid #cfd8e2;padding:8px 10px;border-radius:0 8px 8px 0;line-height:1.6}
+  #toast{
+    position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);background:#2b333b;color:#fff;
+    padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;
+    transition:.28s;z-index:50;max-width:82vw;box-shadow:0 8px 26px rgba(20,30,45,.25);
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>发电机出口断路器 · 碟簧储能机构</h1>
+    <p>四步动作原理：点按钮，看红蓝油路怎么走、连杆怎么动。示意动画，不按比例；每次分/合后储能电机会自动补能。</p>
+  </header>
+
+  <div class="grid">
+    <section class="card fig-card">
+      <div class="steps" role="tablist" aria-label="四个步骤">
+        <button class="step" data-step="0" role="tab"><span class="n">1</span>未储能</button>
+        <button class="step" data-step="1" role="tab"><span class="n">2</span>储能</button>
+        <button class="step" data-step="2" role="tab"><span class="n">3</span>合闸</button>
+        <button class="step" data-step="3" role="tab"><span class="n">4</span>分闸</button>
+      </div>
+
+      <div class="fig">
+        <svg id="fig" viewBox="0 0 820 720" role="img" aria-label="碟簧储能机构纵剖面示意图">
+          <defs>
+            <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- 壳体底色 -->
+          <rect x="250" y="124" width="220" height="430" fill="#ffffff"/>
+          <rect class="metal" x="262" y="90" width="196" height="34" rx="8"/>
+          <rect class="metal" x="334" y="76" width="52" height="48" rx="5"/>
+          <rect class="metal" x="230" y="554" width="260" height="26" rx="4"/>
+          <rect class="metal" x="250" y="580" width="220" height="20" rx="4"/>
+
+          <!-- 左侧储能缸：储能活塞在上、碟簧在下 -->
+          <rect x="150" y="210" width="100" height="235" fill="#ffffff"/>
+          <rect id="oilStore" class="chamber" x="158" y="210" width="84" height="60"/>
+          <rect x="150" y="210" width="100" height="235" fill="none" stroke="#46525e" stroke-width="2"/>
+
+          <!-- 主油腔：上腔 / 下腔（连杆活塞分界） -->
+          <rect id="oilUp" class="chamber" x="258" y="196" width="212" height="100"/>
+          <rect id="oilDown" class="chamber" x="258" y="296" width="212" height="84"/>
+          <rect x="250" y="380" width="220" height="8" fill="#c8d1d9"/>
+          <rect class="metal" x="250" y="388" width="220" height="166"/>
+
+          <!-- 碟簧组：在左侧储能缸下面 -->
+          <g id="springG">
+            <path class="sp" d="M155 447 L200 454 L245 447"/>
+            <path class="sp" d="M155 461 L200 468 L245 461"/>
+            <path class="sp" d="M155 475 L200 482 L245 475"/>
+            <path class="sp" d="M155 489 L200 496 L245 489"/>
+            <path class="sp" d="M155 503 L200 510 L245 503"/>
+            <path class="sp" d="M155 517 L200 524 L245 517"/>
+            <path class="sp" d="M155 531 L200 538 L245 531"/>
+            <path class="sp" d="M155 545 L200 552 L245 545"/>
+          </g>
+          <rect x="148" y="555" width="104" height="8" rx="2" fill="#b9c2ca" stroke="#6b7785" stroke-width="1.5"/>
+          <rect class="metal" x="140" y="563" width="120" height="18" rx="4"/>
+
+          <!-- 储能活塞（左缸）与顶杆、压板 -->
+          <g id="storeP">
+            <rect class="piston" x="158" y="270" width="84" height="16" rx="4"/>
+            <rect x="196" y="286" width="8" height="159" fill="#f2c230"/>
+            <rect class="piston" x="148" y="445" width="104" height="10" rx="3"/>
+          </g>
+
+          <!-- 壳体轮廓 -->
+          <rect x="250" y="124" width="220" height="430" fill="none" stroke="#46525e" stroke-width="2"/>
+
+          <!-- 连杆（含合闸活塞） -->
+          <g id="rodG">
+            <rect class="rod" x="352" y="64" width="16" height="480" rx="3"/>
+            <rect x="342" y="36" width="36" height="28" rx="4" fill="#2b333b"/>
+            <rect class="piston" x="258" y="294" width="204" height="26" rx="5"/>
+          </g>
+
+          <!-- 油位观察窗：移到最左，接管到上腔 -->
+          <rect x="96" y="140" width="24" height="140" rx="10" fill="#ffffff" stroke="#46525e" stroke-width="2"/>
+          <clipPath id="winClip"><rect x="99" y="143" width="18" height="134" rx="8"/></clipPath>
+          <g clip-path="url(#winClip)">
+            <rect id="levelOil" x="99" y="143" width="18" height="134" fill="#2f6fbf" opacity=".7"/>
+          </g>
+          <line x1="120" y1="200" x2="258" y2="200" stroke="#8b97a3" stroke-width="1.5"/>
+
+          <!-- ===== 油路 ===== -->
+          <!-- 高压油源到 1 号阀 -->
+          <g class="pg hi" id="pgManifold">
+            <path class="base" d="M625 94 L625 210"/>
+            <path class="flow" d="M625 94 L625 210"/>
+          </g>
+          <!-- 1 号阀左侧出口 -> 连杆上腔 -->
+          <g class="pg lo" id="pg1">
+            <path class="base" d="M585 232 L472 232"/>
+            <path class="flow" d="M585 232 L472 232"/>
+          </g>
+          <!-- 上腔 -> 左侧储能缸（短接管） -->
+          <g class="pg lo" id="pg1b">
+            <path class="base" d="M258 220 L242 220"/>
+            <path class="flow" d="M258 220 L242 220"/>
+          </g>
+          <!-- 2 号阀左侧出口 -> 连杆下腔 -->
+          <g class="pg lo" id="pg2">
+            <path class="base" d="M585 322 L472 322"/>
+            <path class="flow" d="M585 322 L472 322"/>
+          </g>
+          <!-- 1-2 联络：1 号阀底 -> 2 号阀顶 -->
+          <g class="pg off" id="pg12">
+            <path class="base" d="M625 254 L625 300"/>
+            <path class="flow" d="M625 254 L625 300"/>
+          </g>
+          <!-- 2-3 联络：2 号阀底 -> 3 号阀顶（回油） -->
+          <g class="pg off" id="pg23">
+            <path class="base" d="M625 344 L625 390"/>
+            <path class="flow" d="M625 344 L625 390"/>
+          </g>
+          <!-- 3 号阀 -> 主油箱 -->
+          <g class="pg off" id="pgDrain">
+            <path class="base" d="M625 434 L625 556"/>
+            <path class="flow" d="M625 434 L625 556"/>
+          </g>
+
+          <!-- 高压油源 -->
+          <rect x="570" y="54" width="110" height="40" rx="6" fill="#fdecea" stroke="#d6453d" stroke-width="1.5"/>
+          <text x="625" y="79" text-anchor="middle" font-size="11.5" fill="#a6322b">高压油源</text>
+
+          <!-- 主油箱 -->
+          <rect x="555" y="556" width="140" height="60" rx="6" fill="#f3f6f9" stroke="#46525e" stroke-width="2"/>
+          <path d="M558 593 H692 V613 H558 Z" fill="#2f6fbf" opacity=".3"/>
+          <text x="625" y="585" text-anchor="middle" font-size="12" fill="#2b333b">主油箱</text>
+
+          <!-- 1 号阀：手柄在右、接管在左 -->
+          <g id="v1">
+            <rect x="585" y="210" width="80" height="44" rx="7" fill="#eef2f5" stroke="#46525e" stroke-width="2"/>
+            <text x="625" y="238" text-anchor="middle" font-size="13" fill="#2b333b">1</text>
+            <g class="leverG closed" id="lever1" style="transform-origin:663px 232px">
+              <line class="lever" x1="663" y1="232" x2="687" y2="232"/>
+              <circle class="knob" cx="687" cy="232" r="5"/>
+            </g>
+          </g>
+          <!-- 2 号阀 -->
+          <g id="v2">
+            <rect x="585" y="300" width="80" height="44" rx="7" fill="#eef2f5" stroke="#46525e" stroke-width="2"/>
+            <text x="625" y="328" text-anchor="middle" font-size="13" fill="#2b333b">2</text>
+            <g class="leverG closed" id="lever2" style="transform-origin:663px 322px">
+              <line class="lever" x1="663" y1="322" x2="687" y2="322"/>
+              <circle class="knob" cx="687" cy="322" r="5"/>
+            </g>
+          </g>
+          <!-- 3 号阀 -->
+          <g id="v3">
+            <rect x="585" y="390" width="80" height="44" rx="7" fill="#eef2f5" stroke="#46525e" stroke-width="2"/>
+            <text x="625" y="418" text-anchor="middle" font-size="13" fill="#2b333b">3</text>
+            <g class="leverG closed" id="lever3" style="transform-origin:663px 412px">
+              <line class="lever" x1="663" y1="412" x2="687" y2="412"/>
+              <circle class="knob" cx="687" cy="412" r="5"/>
+            </g>
+          </g>
+
+          <!-- 标注 -->
+          <text class="lbl" x="430" y="48">连杆</text>
+          <path class="lead" d="M428 52 L380 58"/>
+
+          <text class="lbl" x="30" y="122">油位观察窗</text>
+          <path class="lead" d="M92 126 L104 138"/>
+
+          <text class="lbl" x="697" y="236">1 合闸控制阀</text>
+          <text class="lbl" x="697" y="326">2 分闸控制阀</text>
+          <text class="lbl" x="697" y="416">3 分闸控制阀</text>
+
+          <text class="lbl" x="58" y="302">储能活塞</text>
+          <path class="lead" d="M120 298 L156 282"/>
+
+          <text class="lbl" x="58" y="500">碟簧</text>
+          <path class="lead" d="M86 496 L152 490"/>
+
+          <circle id="lampGlow" class="lampGlow" cx="292" cy="158" r="15" filter="url(#glow)"/>
+          <circle id="lamp" class="lamp" cx="292" cy="158" r="8"/>
+          <text class="lbl" x="308" y="162">已储能</text>
+
+          <text class="ctag" x="266" y="216">连杆上腔</text>
+          <text class="ctag" x="266" y="340">连杆下腔</text>
+          <text class="ctag" x="200" y="240" text-anchor="middle">储能腔</text>
+
+          <text class="tag" x="20" y="700">示意：只表达油路通断与机构动作关系，不按比例。</text>
+        </svg>
+      </div>
+
+      <div class="transport">
+        <button class="t" id="prev">上一步</button>
+        <button class="t primary" id="next">下一步</button>
+        <button class="t" id="auto">自动播放</button>
+        <button class="t" id="reset">复位</button>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:#d6453d"></i>高压油</span>
+        <span><i style="background:#2f6fbf"></i>低压油</span>
+        <span><i style="background:#f2c230"></i>运动件（连杆/活塞）</span>
+        <span><i style="background:#3fa34d"></i>控制阀</span>
+      </div>
+    </section>
+
+    <aside class="card panel" aria-live="polite">
+      <div>
+        <div class="kicker">第 <b id="stepNo">1</b> 步 / 共 4 步</div>
+        <h2 id="stepName">未储能</h2>
+      </div>
+      <p class="desc" id="desc">碟簧没被压紧：1、2、3 号阀都通低压油（蓝），连杆停在分闸位，“已储能”灯灭。此时没有能量，合闸会被闭锁。</p>
+
+      <div>
+        <div class="energy-row"><span>碟簧能量</span><span id="energyTxt">0/4</span></div>
+        <div class="energy" id="energyCells"><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i></div>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+    </aside>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var HI = '#d6453d', LO = '#2f6fbf';
+  var ENERGY = [0, 4, 4, 4];
+
+  var STEPS = [
+    {
+      name: '未储能',
+      rod: 0, spring: 1, piston: 0, level: 45,
+      up: 'lo', down: 'lo', store: 'lo',
+      p1: 'lo', p1b: 'lo', p2: 'lo', p12: 'lo', p23: 'lo', drain: 'lo',
+      v1: false, v2: false, v3: false, lamp: false,
+      v1t: ['低压', 'lo'], v2t: ['低压', 'lo'], v3t: ['低压', 'lo'],
+      desc: '碟簧没被压紧：1、2、3 号阀都通低压油（蓝），连杆停在分闸位，“已储能”灯灭。此时没有能量，合闸会被闭锁。'
+    },
+    {
+      name: '储能（已储能）',
+      rod: 0, spring: 0.77, piston: 25, level: 45,
+      up: 'hi', down: 'lo', store: 'hi',
+      p1: 'hi', p1b: 'hi', p2: 'lo', p12: 'off', p23: 'off', drain: 'off',
+      v1: true, v2: false, v3: false, lamp: true,
+      v1t: ['高压', 'hi'], v2t: ['低压', 'lo'], v3t: ['关闭', 'off'],
+      desc: '1 号阀切到高压：红油进入储能活塞腔，把活塞压下、碟簧压紧，同时把连杆上方灌满高压油；压到指定位置后“已储能”灯亮。能量 4/4。'
+    },
+    {
+      name: '合闸',
+      rod: -24, spring: 0.77, piston: 25, level: 67,
+      up: 'hi', down: 'hi', store: 'hi',
+      p1: 'hi', p1b: 'hi', p2: 'hi', p12: 'hi', p23: 'off', drain: 'off',
+      v1: true, v2: true, v3: false, lamp: true,
+      v1t: ['高压', 'hi'], v2t: ['高压', 'hi'], v3t: ['关闭', 'off'],
+      desc: '1、2 号阀搭通，高压油进入连杆下方，把连杆往上顶——合闸。上腔、下腔、储能腔都是高压。本次动作消耗约 1/4；储能电机随即启动补能，正常运行时不会把碟簧用完。油位观察窗降到 1/2。'
+    },
+    {
+      name: '分闸',
+      rod: 0, spring: 0.77, piston: 25, level: 45,
+      up: 'hi', down: 'lo', store: 'hi',
+      p1: 'hi', p1b: 'hi', p2: 'lo', p12: 'off', p23: 'lo', drain: 'lo',
+      v1: true, v2: false, v3: true, lamp: true,
+      v1t: ['高压', 'hi'], v2t: ['回油', 'lo'], v3t: ['回油', 'lo'],
+      desc: '1、2 之间断开，2、3 导通：连杆下方的高压油经 3 号阀排回主油箱、变成低压；连杆上方仍是高压，把连杆压下去——分闸。再消耗约 1/4，电机再次补能。分闸后仍是已储能（碟簧压紧、灯亮），不是未储能；油位观察窗回到 2/3。'
+    }
+  ];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var stepBtns = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var autoBtn = $('auto');
+
+  var step = 0, energy = 0, recharging = false;
+  var rechargeTimer = null, toastTimer = null;
+  var autoOn = false, autoTimers = [];
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    var s = STEPS[step];
+
+    $('rodG').style.transform = 'translateY(' + s.rod + 'px)';
+    $('springG').style.transform = 'scaleY(' + s.spring + ')';
+    $('storeP').style.transform = 'translateY(' + s.piston + 'px)';
+    $('levelOil').style.transform = 'translateY(' + s.level + 'px)';
+
+    $('oilUp').style.fill = s.up === 'hi' ? HI : LO;
+    $('oilDown').style.fill = s.down === 'hi' ? HI : LO;
+    $('oilStore').style.fill = s.store === 'hi' ? HI : LO;
+
+    [['pg1', s.p1], ['pg1b', s.p1b], ['pg2', s.p2],
+     ['pg12', s.p12], ['pg23', s.p23], ['pgDrain', s.drain]].forEach(function(pair){
+      var g = $(pair[0]);
+      g.classList.remove('hi', 'lo', 'off');
+      g.classList.add(pair[1]);
+    });
+
+    $('lever1').classList.toggle('closed', !s.v1);
+    $('lever2').classList.toggle('closed', !s.v2);
+    $('lever3').classList.toggle('closed', !s.v3);
+
+    var lampOn = s.lamp && !recharging;
+    $('lamp').classList.toggle('on', lampOn);
+    $('lampGlow').classList.toggle('on', lampOn);
+
+    // 右侧面板
+    $('stepNo').textContent = step + 1;
+    $('stepName').textContent = s.name;
+    $('desc').textContent = s.desc;
+    $('energyTxt').textContent = energy + '/4';
+    Array.prototype.forEach.call($('energyCells').children, function(c, i){
+      c.classList.toggle('on', i < energy);
+    });
+
+    function chip(label, p){
+      return '<span class="chip ' + p[1] + '">' + label + ' ' + p[0] + '</span>';
+    }
+    $('chips').innerHTML =
+      chip('1号阀', s.v1t) + chip('2号阀', s.v2t) + chip('3号阀', s.v3t) +
+      chip('连杆上腔', s.up === 'hi' ? ['高压', 'hi'] : ['低压', 'lo']) +
+      chip('连杆下腔', s.down === 'hi' ? ['高压', 'hi'] : ['低压', 'lo']) +
+      chip('储能腔', s.store === 'hi' ? ['高压', 'hi'] : ['低压', 'lo']) +
+      chip('已储能灯', lampOn ? ['亮', 'hi'] : ['灭', 'off']) +
+      (recharging ? chip('储能电机', ['补能中', 'hi']) : '');
+
+    stepBtns.forEach(function(b){
+      var on = Number(b.dataset.step) === step;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  /* ---------- 提示 ---------- */
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- 动作 ---------- */
+  function startRecharge(){
+    clearTimeout(rechargeTimer);
+    recharging = true;
+    energy = 3;
+    render();
+    rechargeTimer = setTimeout(function(){
+      recharging = false;
+      energy = 4;
+      render();
+    }, 1800);
+  }
+
+  function go(target, silent){
+    clearTimeout(rechargeTimer);
+    recharging = false;
+
+    if (target === 0){ step = 0; energy = 0; render(); return true; }
+    if (target === 1){ step = 1; energy = 4; render(); return true; }
+
+    if (target === 2){
+      if (step === 0){
+        if (!silent) toast('未储能：1 号阀还没切高压，合闸被闭锁');
+        return false;
+      }
+      if (step === 2){
+        if (!silent) toast('已经合闸了');
+        return false;
+      }
+      step = 2;
+      startRecharge();
+      return true;
+    }
+
+    if (target === 3){
+      if (step !== 2){
+        if (!silent) toast(step === 3 ? '已经分闸了' : '尚未合闸，分不了闸');
+        return false;
+      }
+      step = 3;
+      startRecharge();
+      return true;
+    }
+  }
+
+  function stopAuto(){
+    autoOn = false;
+    autoTimers.forEach(clearTimeout);
+    autoTimers = [];
+    autoBtn.textContent = '自动播放';
+    autoBtn.classList.remove('on');
+  }
+
+  function toggleAuto(){
+    if (autoOn){ stopAuto(); return; }
+
+    autoOn = true;
+    autoBtn.textContent = '停止';
+    autoBtn.classList.add('on');
+    go(0, true);
+
+    autoTimers.push(setTimeout(function(){ if (autoOn) go(1, true); }, 800));
+    autoTimers.push(setTimeout(function(){ if (autoOn) go(2, true); }, 2100));
+    autoTimers.push(setTimeout(function(){ if (autoOn) go(3, true); }, 3400));
+    autoTimers.push(setTimeout(function(){ stopAuto(); }, 4700));
+  }
+
+  function prev(){
+    stopAuto();
+    clearTimeout(rechargeTimer);
+    recharging = false;
+    if (step === 0){ toast('已经在第一步'); return; }
+    step -= 1;
+    energy = ENERGY[step];
+    render();
+  }
+
+  function next(){
+    stopAuto();
+    if (step === 3){ toast('已经是最后一步；可以点“复位”重看'); return; }
+    go(step + 1);
+  }
+
+  function reset(){
+    stopAuto();
+    clearTimeout(rechargeTimer);
+    recharging = false;
+    step = 0; energy = 0;
+    render();
+    toast('已复位到未储能');
+  }
+
+  /* ---------- 绑定 ---------- */
+  stepBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      stopAuto();
+      go(Number(b.dataset.step));
+    });
+  });
+  $('prev').addEventListener('click', prev);
+  $('next').addEventListener('click', next);
+  autoBtn.addEventListener('click', toggleAuto);
+  $('reset').addEventListener('click', reset);
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight'){ next(); }
+    if (e.key === 'ArrowLeft'){ prev(); }
+    if (e.key === 'a' || e.key === 'A'){ toggleAuto(); }
+  });
+
+  // 支持 #0~#3 直接打开某个状态，便于截图和分享
+  var h = parseInt((location.hash || '').replace('#', ''), 10);
+  if (h >= 0 && h <= 3){ step = h; energy = ENERGY[h]; }
+
+  render();
+})();
+</script>
+</body>
+</html>
